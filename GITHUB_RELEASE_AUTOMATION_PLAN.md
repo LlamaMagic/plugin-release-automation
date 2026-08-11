@@ -1,8 +1,16 @@
 # Plugin Release Automation Plan
 
 Status: shared four-gate release workflow implemented; rollout validation in progress
-Last updated: 2026-07-30
+Last updated: 2026-08-11
 Primary user: `DomesticWarlord`
+
+## Implementation checkpoint — 2026-08-11
+
+ExtraButtons joined the managed release inventory so its loader can leave the legacy
+`sts.llamamagic.net` host. Unlike the authenticated Panda products, ExtraButtons preserves its
+historical three-file ZIP and does not ship `PandaAuth.dll`. Its webhook is disabled because the
+admin UpdateServer currently returns `404` for the ExtraButtons product; verified R2 and Tencent
+aliases are authoritative until that registration is deliberately added.
 
 ## Implementation checkpoint — 2026-07-30
 
@@ -81,12 +89,13 @@ Panda Farmer WPF is a beta replacement for Panda Farmer. It must build and publi
 | Relic Weapons | `DomesticWarlord/RelicWeapons` | `C:\Users\domes\OneDrive\Documentos\GitHub\RelicWeapons` | Stable | Yes |
 | Splendorous Tools | `DomesticWarlord/SplendorousTools` | `C:\Users\domes\OneDrive\Documentos\GitHub\SplendorousTools` | Stable | Yes |
 | Beast Tribes | `LlamaMagic/BeastTribesPlugin` | `C:\Users\domes\OneDrive\Documentos\GitHub\BeastTribesPlugin` | Stable | Yes |
+| ExtraButtons | `LlamaMagic/ExtraButtons` | `C:\Users\domes\OneDrive\Documentos\GitHub\ExtraButtons` | Stable | No |
 
 Panda Auth, Offset Server, and LlamaLibrary are dependencies/infrastructure. They are not release targets in this project.
 
 ## 3. Current repository state
 
-All nine repositories are available locally as Git checkouts.
+All ten repositories are available locally as Git checkouts.
 
 Observed branches:
 
@@ -101,6 +110,7 @@ Observed branches:
 | RelicWeapons | `master` |
 | SplendorousTools | `master` |
 | BeastTribesPlugin | `master` |
+| ExtraButtons | `main` |
 
 The connected GitHub app returned `404 Not Found` for all private repositories as of 2026-07-29. Local checkouts are therefore the reliable source until the connector authorization is fixed. The local `gh` CLI token was also invalid and must be refreshed before PR creation or GitHub Actions log inspection:
 
@@ -717,7 +727,8 @@ The migration is complete when:
 - Reactor obfuscation runs non-interactively without exposing its license.
 - R2 and Tencent receive byte-identical versioned artifacts.
 - Public URLs are verified before notification.
-- Stable plugin releases notify the admin service over HTTPS.
+- Stable plugin releases notify the admin service over HTTPS when that product is registered;
+  ExtraButtons remains explicitly disabled while UpdateServer returns `404` for it.
 - Panda Farmer WPF beta never notifies the admin service.
 - A failed release cannot advertise a new version.
 - Old versions remain available for rollback.
@@ -729,7 +740,7 @@ Start by reading this file completely.
 
 Then:
 
-1. Inspect all nine local repositories and preserve existing user changes.
+1. Inspect all ten local repositories and preserve existing user changes.
 2. Confirm the five uncommitted LlamaLibrary PackageReference changes are still present.
 3. Do not revert or overwrite unrelated local work.
 4. Do not use or repeat the compromised webhook key from the original chat.

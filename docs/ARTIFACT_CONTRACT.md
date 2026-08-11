@@ -3,8 +3,10 @@
 This document records the exact root-level ZIP entries observed in the production repository on
 2026-07-29. The first automation rollout must preserve these layouts.
 
-All ZIPs contain `PandaAuth.dll`, the plugin assembly, its generated loader, and `Version.txt`.
-No ZIP currently contains `LlamaLibrary.dll` or RebornBuddy reference assemblies.
+Authenticated-product ZIPs contain `PandaAuth.dll`, the plugin assembly, its generated loader, and
+`Version.txt`. ExtraButtons is a public utility and deliberately omits `PandaAuth.dll`; this keeps
+its historical three-file package contract and avoids distributing an unused authentication
+runtime. No ZIP contains `LlamaLibrary.dll` or RebornBuddy reference assemblies.
 
 | Product ID | ZIP root entries |
 |---|---|
@@ -17,6 +19,7 @@ No ZIP currently contains `LlamaLibrary.dll` or RebornBuddy reference assemblies
 | `RelicWeapons` | `PandaAuth.dll`, `RelicWeapons.dll`, `RelicWeaponsLoader.cs`, `Version.txt` |
 | `SplendorousTools` | `PandaAuth.dll`, `SplendorousTools.dll`, `SplendorousToolsLoader.cs`, `SplendorousToolsSettings.cs`, `Version.txt` |
 | `BeastTribes` | `BeastTribes.dll`, `BeastTribesLoader.cs`, `changelog.txt`, `PandaAuth.dll`, `Version.txt` |
+| `ExtraButtons` | `ExtraButtons.dll`, `ExtraButtonsLoader.cs`, `Version.txt` |
 
 Files that currently exist beside a ZIP in the repository, such as Anima Weapons start profiles,
 are not automatically ZIP members. Adding them would be a separate compatibility decision.
@@ -41,6 +44,10 @@ the runner clock. The same version must be used for:
 
 Panda Farmer WPF is a beta and must not invoke the admin webhook. When it replaces Panda Farmer,
 its release configuration must be promoted deliberately to the Panda Farmer stable product slot.
+
+ExtraButtons also has its webhook disabled because UpdateServer does not expose an ExtraButtons
+product. Its R2 and Tencent aliases remain authoritative until that service is deliberately
+extended and the product configuration is changed in the same release.
 
 ## Mirror rule
 
