@@ -47,8 +47,8 @@ try {
 
     $state = Get-Content -LiteralPath (Join-Path $extractionRoot 'REPOSITORY_STATE.json') -Raw |
         ConvertFrom-Json
-    if (@($state.products).Count -ne 9) {
-        throw "Expected repository state for nine products; found $(@($state.products).Count)."
+    if (@($state.products).Count -ne 10) {
+        throw "Expected repository state for ten products; found $(@($state.products).Count)."
     }
 
     $productIds = @(
@@ -60,7 +60,8 @@ try {
         'ZodiacWeapons',
         'RelicWeapons',
         'SplendorousTools',
-        'BeastTribes'
+        'BeastTribes',
+        'ExtraButtons'
     )
     foreach ($productId in $productIds) {
         $productRoot = Join-Path $extractionRoot ("plugin-integration\" + $productId)

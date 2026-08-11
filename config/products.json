@@ -141,6 +141,19 @@
         "PandaAuth.dll",
         "Version.txt"
       ]
+    },
+    "ExtraButtons": {
+      "projectName": "ExtraButtons",
+      "projectFile": "ExtraButtons.csproj",
+      "loaderTemplate": "Loader.cs",
+      "webhookEnabled": false,
+      "pandaAuthRequired": false,
+      "additionalFiles": [],
+      "archiveEntries": [
+        "ExtraButtons.dll",
+        "ExtraButtonsLoader.cs",
+        "Version.txt"
+      ]
     }
   }
 }

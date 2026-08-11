@@ -99,7 +99,10 @@ $products = @(
     [pscustomobject]@{ Id = 'ZodiacWeapons'; Repo = 'ZodiacWeapons'; Project = 'ZodiacWeapons.csproj'; Reactor = 'ZodiacWeapons.nrproj' },
     [pscustomobject]@{ Id = 'RelicWeapons'; Repo = 'RelicWeapons'; Project = 'RelicWeapons.csproj'; Reactor = 'PandaFarmer.nrproj' },
     [pscustomobject]@{ Id = 'SplendorousTools'; Repo = 'SplendorousTools'; Project = 'SplendorousTools.csproj'; Reactor = 'SplendorousTools.nrproj' },
-    [pscustomobject]@{ Id = 'BeastTribes'; Repo = 'BeastTribes'; Project = 'BeastTribes.csproj'; Reactor = 'BeastTribes.nrproj' }
+    [pscustomobject]@{ Id = 'BeastTribes'; Repo = 'BeastTribes'; Project = 'BeastTribes.csproj'; Reactor = 'BeastTribes.nrproj' },
+    # ExtraButtons joined the managed inventory while retiring its legacy STS updater. Keeping it
+    # in the recovery bundle ensures the endpoint migration can be reconstructed with the rest.
+    [pscustomobject]@{ Id = 'ExtraButtons'; Repo = 'ExtraButtons'; Project = 'ExtraButtons.csproj'; Reactor = 'ExtraButtons.nrproj' }
 )
 
 $stagingRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("full-release-system-" + [guid]::NewGuid().ToString('N'))
@@ -251,7 +254,7 @@ This package contains:
 
 - the complete tracked `LlamaMagic/plugin-release-automation` working tree;
 - a Git bundle containing the automation repository's full history, branches, and tags;
-- the current integration files for all nine scoped plugins;
+- the current integration files for all ten scoped plugins;
 - redacted working-tree and staged patches plus Git state for each plugin;
 - the existing Panda Auth Reactor release workflow as a reference;
 - plans, artifact contracts, required configuration, validation, and handoff documents.

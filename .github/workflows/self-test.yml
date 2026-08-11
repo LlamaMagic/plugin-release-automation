@@ -37,6 +37,10 @@ jobs:
             [byte[]] (1, 2, 3, 4)
           )
           [IO.File]::WriteAllBytes(
+            (Join-Path $PWD '.test-fixture\bin\ExtraButtons.dll'),
+            [byte[]] (9, 10, 11, 12)
+          )
+          [IO.File]::WriteAllBytes(
             (Join-Path $PWD '.test-fixture\bin\PandaAuth.dll'),
             [byte[]] (5, 6, 7, 8)
           )
@@ -63,11 +67,14 @@ jobs:
           if ($configuration.schemaVersion -ne 1) {
             throw "Unexpected product configuration schema."
           }
-          if (@($configuration.products.PSObject.Properties).Count -ne 9) {
-            throw "Expected exactly nine configured products."
+          if (@($configuration.products.PSObject.Properties).Count -ne 10) {
+            throw "Expected exactly ten configured products."
           }
           if ($configuration.products.PandaFarmerWPF.webhookEnabled -ne $false) {
             throw "PandaFarmerWPF must have its webhook disabled."
+          }
+          if ($configuration.products.ExtraButtons.pandaAuthRequired -ne $false) {
+            throw "ExtraButtons must remain independent of PandaAuth."
           }
           $requiredReleaseComponents = @(
             '.\.github\actions\build-protected-plugin\action.yml',
@@ -138,6 +145,25 @@ jobs:
             -ConfigPath .\config\products.json `
             -ProductId MandervilleWeapons `
             -ArchivePath .\artifacts\MandervilleWeapons-0.0.${{ github.run_number }}.zip `
+          -ExpectedVersion 0.0.${{ github.run_number }}
+
+      - name: Test package without PandaAuth
+        shell: pwsh
+        run: |
+          # ExtraButtons is a public utility and intentionally has no PandaAuth dependency. This
+          # fixture protects that smaller historical ZIP contract from the authenticated products.
+          .\scripts\Build-PluginPackage.ps1 `
+            -ConfigPath .\config\products.json `
+            -ProductId ExtraButtons `
+            -RepositoryRoot .\.test-fixture `
+            -BuildOutputDirectory .\.test-fixture\bin `
+            -Version 0.0.${{ github.run_number }} `
+            -ReleaseOutputDirectory .\artifacts
+
+          .\scripts\Test-PluginPackage.ps1 `
+            -ConfigPath .\config\products.json `
+            -ProductId ExtraButtons `
+            -ArchivePath .\artifacts\ExtraButtons-0.0.${{ github.run_number }}.zip `
             -ExpectedVersion 0.0.${{ github.run_number }}
 
       - name: Test protected assembly gate

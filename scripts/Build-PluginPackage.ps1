@@ -62,12 +62,24 @@ if ($null -eq $product) {
 if ([string]::IsNullOrWhiteSpace($AssemblyPath)) {
     $AssemblyPath = Join-Path $resolvedBuildOutput "$($product.projectName).dll"
 }
-if ([string]::IsNullOrWhiteSpace($PandaAuthPath)) {
-    $PandaAuthPath = Join-Path $resolvedBuildOutput 'PandaAuth.dll'
-}
 
 $resolvedAssemblyPath = Resolve-RequiredPath -Path $AssemblyPath -Description 'Plugin assembly'
-$resolvedPandaAuthPath = Resolve-RequiredPath -Path $PandaAuthPath -Description 'PandaAuth assembly'
+$pandaAuthRequired = $true
+$pandaAuthProperty = $product.PSObject.Properties['pandaAuthRequired']
+if ($null -ne $pandaAuthProperty) {
+    $pandaAuthRequired = [bool] $pandaAuthProperty.Value
+}
+
+# Most Panda products require the shared authentication runtime, but small public utilities such
+# as ExtraButtons do not. Making that dependency explicit prevents release automation from adding
+# an unused security-sensitive DLL merely to satisfy a historical packaging assumption.
+$resolvedPandaAuthPath = $null
+if ($pandaAuthRequired) {
+    if ([string]::IsNullOrWhiteSpace($PandaAuthPath)) {
+        $PandaAuthPath = Join-Path $resolvedBuildOutput 'PandaAuth.dll'
+    }
+    $resolvedPandaAuthPath = Resolve-RequiredPath -Path $PandaAuthPath -Description 'PandaAuth assembly'
+}
 $loaderTemplatePath = Join-Path $resolvedRepositoryRoot $product.loaderTemplate
 $resolvedLoaderTemplatePath = Resolve-RequiredPath -Path $loaderTemplatePath -Description 'Loader template'
 
@@ -79,7 +91,9 @@ $stagingRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("panda-plugin-packag
 
 try {
     Copy-Item -LiteralPath $resolvedAssemblyPath -Destination (Join-Path $stagingRoot "$ProductId.dll")
-    Copy-Item -LiteralPath $resolvedPandaAuthPath -Destination (Join-Path $stagingRoot 'PandaAuth.dll')
+    if ($pandaAuthRequired) {
+        Copy-Item -LiteralPath $resolvedPandaAuthPath -Destination (Join-Path $stagingRoot 'PandaAuth.dll')
+    }
 
     $loader = Get-Content -LiteralPath $resolvedLoaderTemplatePath -Raw
     $loader = $loader.Replace('__TARGET__', $ProductId).Replace('__VERSION__', $Version)
