@@ -75,6 +75,49 @@ runs:
       shell: pwsh
       run: New-Item -ItemType Directory -Path .\protected -Force | Out-Null
 
+    - name: Stage Reactor host reference
+      id: reactor-reference
+      shell: pwsh
+      run: |
+        # Reactor resolves enum-valued custom attributes while reading plugin metadata. RebornBuddy is
+        # compile-only and intentionally absent from plugin output, so expose it only for the protection
+        # step and record whether this workflow created the copy for deterministic cleanup below.
+        $projectPath = [IO.Path]::GetFullPath('${{ inputs.project_file }}')
+        $assetsPath = Join-Path (Split-Path -Parent $projectPath) 'obj\project.assets.json'
+        if (-not (Test-Path -LiteralPath $assetsPath -PathType Leaf)) {
+          throw "NuGet assets file was not found after restore: $assetsPath"
+        }
+
+        $assets = Get-Content -LiteralPath $assetsPath -Raw | ConvertFrom-Json -AsHashtable
+        $libraryIdentity = @($assets.libraries.Keys | Where-Object {
+          $_ -like 'RebornBuddy.ReferenceAssemblies/*'
+        })
+        if ($libraryIdentity.Count -ne 1) {
+          throw "Expected exactly one RebornBuddy.ReferenceAssemblies dependency, found $($libraryIdentity.Count)."
+        }
+
+        $packageRelativePath = $assets.libraries[$libraryIdentity[0]].path
+        $referenceCandidates = foreach ($packageRoot in $assets.packageFolders.Keys) {
+          $packagePath = Join-Path $packageRoot $packageRelativePath
+          if (Test-Path -LiteralPath $packagePath -PathType Container) {
+            Get-ChildItem -LiteralPath $packagePath -Recurse -File -Filter RebornBuddy.dll
+          }
+        }
+        $referenceCandidates = @($referenceCandidates | Sort-Object FullName -Unique)
+        if ($referenceCandidates.Count -ne 1) {
+          throw "Expected exactly one restored RebornBuddy.dll reference, found $($referenceCandidates.Count)."
+        }
+
+        $destination = Join-Path ([IO.Path]::GetFullPath('${{ inputs.build_output_directory }}')) 'RebornBuddy.dll'
+        if (Test-Path -LiteralPath $destination) {
+          # Never overwrite or later remove a project-owned runtime dependency.
+          "staged=false" >> $env:GITHUB_OUTPUT
+        } else {
+          Copy-Item -LiteralPath $referenceCandidates[0].FullName -Destination $destination
+          "staged=true" >> $env:GITHUB_OUTPUT
+          "path=$destination" >> $env:GITHUB_OUTPUT
+        }
+
     - name: Protect plugin assembly
       uses: eziriz/dotnet-reactor-run-action@7de216239308cc681dc6853d806cfbe38ae7b7b1 # v1.0.0
       with:
@@ -82,6 +125,18 @@ runs:
         input_path: ${{ inputs.build_output_directory }}/${{ inputs.product_id }}.dll
         output_path: protected/${{ inputs.product_id }}.dll
         additional_arguments: -licensed
+
+    - name: Remove transient Reactor host reference
+      if: always() && steps.reactor-reference.outputs.staged == 'true'
+      shell: pwsh
+      run: |
+        # Host assemblies must never become deployable plugin content. Remove the exact workflow-created
+        # file even when Reactor fails so later diagnostics and reruns cannot accidentally package it.
+        $referencePath = '${{ steps.reactor-reference.outputs.path }}'
+        if ([string]::IsNullOrWhiteSpace($referencePath)) {
+          throw 'The staged Reactor reference path was not recorded.'
+        }
+        Remove-Item -LiteralPath $referencePath -Force
 
     - name: Validate Reactor output
       shell: pwsh
