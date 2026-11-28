@@ -32,6 +32,11 @@ on:
         required: false
         default: 0.0.0-ci
         type: string
+      artifact_retention_days:
+        description: Days to retain the validation ZIP, or zero to use the repository default
+        required: false
+        default: 0
+        type: number
 
 permissions:
   contents: read
@@ -114,3 +119,4 @@ jobs:
             artifacts/*.zip
             artifacts/*.sha256
           if-no-files-found: error
+          retention-days: ${{ inputs.artifact_retention_days }}
